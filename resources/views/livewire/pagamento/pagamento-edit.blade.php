@@ -256,6 +256,38 @@
                 </div>
 
             </form>
+@php
+    $estornoRegistrado = \Illuminate\Support\Facades\DB::table('estornos')
+        ->join('users', 'users.id', '=', 'estornos.usuario_id')
+        ->where('estornos.pagamento_id', $pagamento->id)
+        ->select('estornos.*', 'users.name as responsavel')
+        ->first();
+@endphp
+
+@if ($estornoRegistrado)
+    <section aria-label="Histórico do estorno">
+        <h2>Estorno registrado</h2>
+        <p>Valor devolvido: R$ {{ number_format($estornoRegistrado->valor, 2, ',', '.') }}</p>
+        <p>Responsável: {{ $estornoRegistrado->responsavel }}</p>
+        <p>Registrado em: {{ \Illuminate\Support\Carbon::parse($estornoRegistrado->registrado_em)->format('d/m/Y H:i') }}</p>
+        <p>Motivo: {{ $estornoRegistrado->motivo }}</p>
+    </section>
+@elseif ($pagamento->status === 'pago')
+    <form method="POST" action="{{ route('pagamentos.estorno', $pagamento->id) }}">
+        @csrf
+        <h2>Registrar estorno integral</h2>
+        <p>Confirme após devolver R$ {{ number_format($pagamento->valor, 2, ',', '.') }} ao cliente.</p>
+
+        <label for="motivo-estorno">Motivo da devolução</label>
+        <textarea id="motivo-estorno" name="motivo" required
+                  minlength="5" maxlength="500">{{ old('motivo') }}</textarea>
+        @error('motivo')
+            <p role="alert">{{ $message }}</p>
+        @enderror
+
+        <button type="submit">Confirmar devolução integral</button>
+    </form>
+@endif
 
         </div>
 

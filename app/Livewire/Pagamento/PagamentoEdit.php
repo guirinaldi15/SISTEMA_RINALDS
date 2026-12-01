@@ -107,6 +107,22 @@ class PagamentoEdit extends Component
                 ->whereKey($dados['reserva_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
+$pagamentoAtual = Pagamento::query()
+    ->whereKey($this->pagamento->id)
+    ->lockForUpdate()
+    ->firstOrFail();
+
+if (DB::table('estornos')->where('pagamento_id', $pagamentoAtual->id)->exists()) {
+    throw ValidationException::withMessages([
+        'status' => 'Este pagamento já foi estornado e seu histórico está encerrado.',
+    ]);
+}
+
+if ($pagamentoAtual->status === 'pago' && $dados['status'] !== 'pago') {
+    throw ValidationException::withMessages([
+        'status' => 'Para desfazer um recebimento, registre o estorno integral.',
+    ]);
+}
 
             /*
         |--------------------------------------------------------------------------
@@ -194,7 +210,7 @@ class PagamentoEdit extends Component
         |--------------------------------------------------------------------------
         */
 
-            $this->pagamento->update($dados);
+           $pagamentoAtual->update($dados);
         }, 3);
 
         session()->flash(
