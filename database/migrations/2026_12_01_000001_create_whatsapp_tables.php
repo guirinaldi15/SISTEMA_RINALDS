@@ -12,7 +12,10 @@ return new class extends Migration {
             $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
         });
         Schema::create('whatsapp_mensagens', function (Blueprint $table) {
-            $table->string('id', 191)->collation('utf8mb4_bin')->primary();
+            $id = $table->string('id', 191)->primary();
+            if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $id->collation('utf8mb4_bin');
+            }
             $table->foreignId('atendimento_id')->constrained('atendimentos')->cascadeOnDelete();
             $table->text('texto');
             $table->timestamp('recebida_em');

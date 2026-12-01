@@ -68,8 +68,11 @@ class WhatsAppController extends Controller
                 if (str_starts_with($telefone, '55') && in_array(strlen($telefone), [12, 13])) {
                     $numeros[] = substr($telefone, 2);
                 }
-                $clientes = Cliente::whereIn(DB::raw("REGEXP_REPLACE(telefone, '[^0-9]', '')"), $numeros)
-                    ->limit(2)->get();
+                $clientes = Cliente::query()->select(['id', 'telefone'])->lazyById()
+                    ->filter(fn (Cliente $cliente) => in_array(
+                        preg_replace('/[^0-9]/', '', $cliente->telefone), $numeros, true
+                    ))
+                    ->take(2)->collect();
                 // Um telefone ambíguo deve ter atendimento próprio.
                 $cliente = $clientes->count() === 1 ? $clientes->first()
                     : Cliente::create(['nome' => $nome, 'telefone' => $telefone]);

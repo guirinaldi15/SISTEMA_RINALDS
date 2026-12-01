@@ -43,7 +43,7 @@ class WhatsAppTest extends TestCase
     {
         $this->enviar()->assertOk();
         $this->enviar()->assertOk();
-        $this->enviar('m2')->assertOk();
+        $this->enviar('M1')->assertOk();
         $this->assertDatabaseCount('clientes', 1);
         $this->assertDatabaseCount('atendimentos', 1);
         $this->assertDatabaseCount('whatsapp_mensagens', 2);
