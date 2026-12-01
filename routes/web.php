@@ -515,3 +515,6 @@ Route::post(
 )->middleware(['auth', 'usuario.ativo', 'admin'])
     ->name('pagamentos.estorno');
     });
+Route::get('/webhooks/whatsapp', [\App\Http\Controllers\WhatsAppController::class, 'verificar']);
+Route::post('/webhooks/whatsapp', [\App\Http\Controllers\WhatsAppController::class, 'receber'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);

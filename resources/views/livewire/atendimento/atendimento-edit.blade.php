@@ -345,4 +345,16 @@
 
     </div>
 
+    @php
+        $mensagens = DB::table('whatsapp_mensagens')->where('atendimento_id', $atendimento->id)
+            ->orderByDesc('recebida_em')->orderByDesc('id')->limit(50)->get();
+    @endphp
+    @if($mensagens->isNotEmpty())
+        <section class="card card-body mt-3">
+            <h2 class="h5">Últimas mensagens do WhatsApp</h2>
+            @foreach($mensagens as $mensagem)
+                <p><small>{{ \Illuminate\Support\Carbon::parse($mensagem->recebida_em)->format('d/m/Y H:i') }}</small><br>{{ $mensagem->texto }}</p>
+            @endforeach
+        </section>
+    @endif
 </div>
