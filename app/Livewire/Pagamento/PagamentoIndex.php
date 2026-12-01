@@ -16,8 +16,9 @@ class PagamentoIndex extends Component
 public function marcarComoPago($id)
 {
     try {
-        DB::transaction(function () use ($id) {
-            $reservaId = Pagamento::findOrFail($id)->reserva_id;
+        $reservaId = Pagamento::findOrFail($id)->reserva_id;
+
+        DB::transaction(function () use ($id, $reservaId) {
 
             $reserva = Reserva::query()
                 ->whereKey($reservaId)
