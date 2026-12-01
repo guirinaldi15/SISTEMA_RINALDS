@@ -55,7 +55,77 @@ class EstornoTest extends TestCase
             'forma_pagamento' => 'pix',
             'status' => $status,
         ]);
-    }
+         }
+public function test_clique_em_lista_antiga_nao_reabre_pagamento_estornado(): void
+{
+    $admin = $this->usuario('administrador');
+    $this->actingAs($admin);
+
+    $pagamento = $this->pagamento('pendente');
+
+    // A lista fica aberta enquanto o recebimento e o estorno acontecem.
+    $lista = Livewire::test(\App\Livewire\Pagamento\PagamentoIndex::class);
+
+    $dataOriginal = today()->subDay();
+    $pagamento->update([
+        'status' => 'pago',
+        'data_pagamento' => $dataOriginal,
+    ]);
+
+    $this->post(route('pagamentos.estorno', $pagamento), [
+        'motivo' => 'Devolução integral do sinal',
+    ])->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('estornos', ['pagamento_id' => $pagamento->id]);
+
+    $lista->call('marcarComoPago', $pagamento->id);
+
+    $pagamento->refresh();
+    $this->assertSame('cancelado', $pagamento->status);
+    $this->assertSame(
+        $dataOriginal->toDateString(),
+        $pagamento->data_pagamento->toDateString()
+    );
+
+    $totalRecebido = Pagamento::query()
+        ->where('reserva_id', $pagamento->reserva_id)
+        ->where('status', 'pago')
+        ->sum('valor');
+
+    $this->assertEquals(0, $totalRecebido);
+}
+
+public function test_exclusao_preserva_usuario_que_registrou_estorno(): void
+{
+    $responsavel = $this->usuario('administrador');
+    $outroAdmin = $this->usuario('administrador');
+    $pagamento = $this->pagamento();
+
+    $this->actingAs($responsavel)
+        ->post(route('pagamentos.estorno', $pagamento), [
+            'motivo' => 'Devolução integral do sinal',
+        ])
+        ->assertSessionHasNoErrors();
+
+    Livewire::actingAs($outroAdmin)
+        ->test(\App\Livewire\Usuario\UsuarioDelete::class, [
+            'id' => $responsavel->id,
+        ])
+        ->call('excluir')
+        ->assertRedirect(route('usuarios.index'));
+
+    $this->assertSame(
+        'Este usuário registrou estornos. Desative a conta para preservar o histórico financeiro.',
+        session('error')
+    );
+
+    $this->assertModelExists($responsavel);
+    $this->assertDatabaseHas('estornos', [
+        'pagamento_id' => $pagamento->id,
+        'usuario_id' => $responsavel->id,
+    ]);
+}
+   
 
     public function test_estorno_preserva_recebimento_e_impede_duplicacao_e_exclusao(): void
     {
