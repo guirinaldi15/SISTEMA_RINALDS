@@ -509,4 +509,9 @@ Route::get(
                 )
                     ->name('usuarios.delete');
             });
+Route::post(
+    '/pagamentos/{pagamento}/estorno',
+    \App\Http\Controllers\EstornoController::class
+)->middleware(['auth', 'usuario.ativo', 'admin'])
+    ->name('pagamentos.estorno');
     });

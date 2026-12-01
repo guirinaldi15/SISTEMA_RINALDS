@@ -43,14 +43,17 @@ class PagamentoDelete extends Component
             if ($pagamento->status === 'pago') {
                 throw ValidationException::withMessages([
                     'exclusao' =>
-                        'Este pagamento já foi recebido. ' .
+                    'Este pagamento já foi recebido. ' .
                         'Não é permitido excluí-lo. ' .
                         'Um eventual estorno exige registro próprio.',
                 ]);
             }
-
+            if (DB::table('estornos')->where('pagamento_id', $pagamento->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'exclusao' => 'Este pagamento possui estorno e integra o histórico financeiro.',
+                ]);
+            }
             $pagamento->delete();
-
         }, 3);
 
         session()->flash(
