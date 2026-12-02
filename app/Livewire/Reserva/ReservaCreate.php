@@ -459,7 +459,7 @@ public function salvar()
 
         if (!empty($dados['atendimento_id'])) {
 
-            Atendimento::whereKey(
+            Atendimento::query()->lockForUpdate()->findOrFail(
                 $dados['atendimento_id']
             )->update([
                 'status' => 'fechado',
